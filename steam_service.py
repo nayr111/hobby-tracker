@@ -61,7 +61,6 @@ class SteamService:
             db.upsert_steam_game(game)
         return len(steam_games)
 
-# test
 if __name__ == "__main__":
     db = DatabaseManager("hobby_tracker.db")
     steam = SteamService()

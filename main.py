@@ -8,9 +8,10 @@ def create_game_card(game: Game) -> ft.Container:
             src=game.cover_url,
             height=220,
             fit=ft.BoxFit.COVER,
-            border_radius=ft.border_radius.only(top_left=10, top_right=10),
+            border_radius=ft.BorderRadius.only(top_left=10, top_right=10),
             error_content=ft.Container(
-                height=220,
+                height=270,
+                width=200,
                 bgcolor=ft.Colors.BLUE_GREY_900,
                 alignment=ft.Alignment.CENTER,
                 content=ft.Icon(ft.Icons.VIDEOGAME_ASSET, size=48, color=ft.Colors.WHITE_54),
@@ -20,7 +21,7 @@ def create_game_card(game: Game) -> ft.Container:
         cover = ft.Container(
             height=220,
             bgcolor=ft.Colors.BLUE_GREY_900,
-            border_radius=ft.border_radius.only(top_left=10, top_right=10),
+            border_radius=ft.BorderRadius.only(top_left=10, top_right=10),
             alignment=ft.Alignment.CENTER,
             content=ft.Icon(ft.Icons.VIDEOGAME_ASSET, size=48, color=ft.Colors.WHITE_54),   
         )
@@ -35,14 +36,14 @@ def create_game_card(game: Game) -> ft.Container:
                     size=15,
                     weight=ft.FontWeight.BOLD,
                     max_lines=1,
-                    overflow=ft.TextOverflow.ELLIPIS, 
+                    overflow=ft.TextOverflow.ELLIPSIS, 
                 ),
 
                 ft.Row(
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                     controls=[
                         ft.Container(
-                            padding=ft.padding.symmetric(horizontal=8, vertical=3),
+                            padding=ft.Padding.symmetric(horizontal=8, vertical=3),
                             bgcolor=ft.Colors.BLUE_900,
                             border_radius=6,
                             content=ft.Text(game.platform, size=11, weight=ft.FontWeight.W_600),   
@@ -85,7 +86,7 @@ def main(page: ft.Page):
         expand=True,
         runs_count=5,
         max_extent=220,
-        child_aspect_ratio=0.63,
+        child_aspect_ratio=0.52,
         spacing=16,
         run_spacing=16,
     )
@@ -110,7 +111,7 @@ def main(page: ft.Page):
                 ft.TabBarView(
                     expand=True,
                     controls=[
-                        ft.Container(padding=ft.padding.only(top=15), content=games_grid),
+                        ft.Container(padding=ft.Padding.only(top=15), content=games_grid),
                         ft.Container(
                             alignment=ft.Alignment.CENTER,
                             content=ft.Text("Books Tracker - Coming Soon!", size=20, color=ft.Colors.WHITE_54),
