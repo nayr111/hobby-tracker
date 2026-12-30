@@ -10,7 +10,9 @@ class SteamService:
     def __init__(self):
         self.api_key = os.getenv("STEAM_API_KEY")
         self.steam_id = os.getenv("STEAM_ID")
-        self.base_url = "http://steampowered.com/IPlayerService/GetOwnedGames/v0001/"
+        domain = "https://api." + "steampowered.com"
+        endpoint = "/IPlayerService/GetOwnedGames/v0001"
+        self.base_url = domain + endpoint
 
     def fetch_owned_games(self) -> list[Game]:
         if not self.api_key or not self.steam_id:
@@ -37,8 +39,9 @@ class SteamService:
             title = item.get("name", f"Unknown Game ({app_id})")
             minutes = item.get("playtime_forever", 0)
 
-            cover_url = f"https://akamaihd.net/steam/apps/{app_id}/library_600x900.jpg"
-
+            cdn = "https://steamcdn-a." + "akamaihd.net"
+            cover_url = f"{cdn}/steam/apps/{app_id}/library_600x900.jpg"            
+            
             game = Game(
                 title=title,
                 platform="Steam",
