@@ -58,3 +58,16 @@ class SteamService:
             db.upsert_steam_game(game)
         return len(steam_games)
 
+# test
+if __name__ == "__main__":
+    db = DatabaseManager("hobby_tracker.db")
+    steam = SteamService()
+
+    print("Syncing Steam library...")
+    count = steam.sync_to_database(db)
+    print(f"Successfully synced {count} Steam games!\n")
+
+    all_games = db.get_all_games()
+    print("--- Top 10 Most Played Games ---")
+    for g in all_games[:10]:
+        print(g)
