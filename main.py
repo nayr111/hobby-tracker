@@ -6,12 +6,11 @@ def create_game_card(game: Game) -> ft.Container:
     if game.cover_url:
         cover = ft.Image(
             src=game.cover_url,
-            height=220,
+            height=300,
             fit=ft.BoxFit.COVER,
             border_radius=ft.BorderRadius.only(top_left=10, top_right=10),
             error_content=ft.Container(
-                height=270,
-                width=200,
+                height=265,
                 bgcolor=ft.Colors.BLUE_GREY_900,
                 alignment=ft.Alignment.CENTER,
                 content=ft.Icon(ft.Icons.VIDEOGAME_ASSET, size=48, color=ft.Colors.WHITE_54),
@@ -36,7 +35,7 @@ def create_game_card(game: Game) -> ft.Container:
                     size=15,
                     weight=ft.FontWeight.BOLD,
                     max_lines=1,
-                    overflow=ft.TextOverflow.ELLIPSIS, 
+                    overflow=ft.TextOverflow.ELLIPSIS,
                 ),
 
                 ft.Row(
@@ -68,6 +67,7 @@ def create_game_card(game: Game) -> ft.Container:
         clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
         content=ft.Column(
             spacing=0,
+            horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
             controls=[cover, details],
         ),
     )
@@ -86,7 +86,7 @@ def main(page: ft.Page):
         expand=True,
         runs_count=5,
         max_extent=220,
-        child_aspect_ratio=0.52,
+        child_aspect_ratio=0.50,
         spacing=16,
         run_spacing=16,
     )
