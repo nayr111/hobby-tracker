@@ -127,6 +127,22 @@ class DatabaseManager:
             else:
                 cursor.execute("DELETE FROM games WHERE id = ?", (game.id,))
 
+    def update_game(self, game: Game):
+        with self._connect() as conn:
+            cursor = conn.cursor()
+            cursor.execute("""
+                UPDATE games
+                SET title = ?, platform = ?, minutes_played = ?, status = ?, cover_url = ?
+                WHERE id = ?
+            """, (
+                game.title.strip(),
+                game.platform,
+                game.minutes_played,
+                game.status,
+                game.cover_url,
+                game.id,
+            ))
+
 # test cases
 if __name__ == "__main__":
     db = DatabaseManager("test_hobby.db")
