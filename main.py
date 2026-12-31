@@ -148,14 +148,19 @@ def main(page: ft.Page):
             refresh_grid()
             page.show_dialog(ft.SnackBar(ft.Text(f"Updated {game.title}!")))
 
-        def delete_or_hide(e):
+        def toggle_hide_or_delete(e):
             nonlocal all_games
-            db.remove_game(game)
-            all_games = db.get_all_games()
+            if game.is_hidden:
+                db.unhide_game(game.id)
+                msg = f"Restored {game.title}!"
+            else:
+                db.remove_game(game)
+                msg = "Hidden" if game.source == "steam" else "Removed"
+                msg = f"{msg} {game.title}."
+            all_games = db.get_all_games(include_hidden=show_hidden_switch.value)
             page.pop_dialog()
             refresh_grid()
-            action_word = "Hidden" if game.source == "steam" else "Removed"
-            page.show_dialog(ft.SnackBar(ft.Text(f"{action_word} {game.title}.")))
+            page.show_dialog(ft.SnackBar(ft.Text(msg)))
 
         dialog = ft.AlertDialog(
             title=ft.Text(f"{game.title} ({game.platform})", weight=ft.FontWeight.BOLD),
@@ -178,9 +183,9 @@ def main(page: ft.Page):
             ),
             actions=[
                 ft.TextButton(
-                    content="Remove" if game.source == "manual" else "Hide Steam Game",
-                    style=ft.ButtonStyle(color=ft.Colors.RED_400),
-                    on_click=delete_or_hide,
+                    content="Unhide Game" if game.is_hidden else ("Remove" if game.source == "manual" else "Hide Steam Game"),
+                    style=ft.ButtonStyle(color=ft.Colors.GREEN_400 if game.is_hidden else ft.Colors.RED_400),
+                    on_click=toggle_hide_or_delete,
                 ),
                 ft.TextButton(content="Cancel", on_click=lambda e: page.pop_dialog()),
                 ft.Button(content="Save", on_click=save_changes),
@@ -276,6 +281,11 @@ def main(page: ft.Page):
         )
         page.show_dialog(dialog)
 
+    def reload_and_refresh():
+        nonlocal all_games
+        all_games = db.get_all_games(include_hidden=show_hidden_switch.value)
+        refresh_grid()
+    
     def refresh_grid(e=None):
         query = (search_field.value or "").strip().lower()
         selected_platform = platform_dropdown.value
@@ -295,7 +305,9 @@ def main(page: ft.Page):
             filtered.sort(key=lambda g: g.title.lower())
 
         games_grid.controls = [create_game_card(g, open_edit_dialog) for g in filtered]
-        total_games_text.value = f"Showing {len(filtered)} of {len(all_games)} games"
+        total_mins = sum(g.minutes_played for g in filtered)
+        total_hrs = total_mins // 60
+        total_games_text.value = f"Showing {len(filtered)} games • {total_hrs:,} total hrs"
         page.update()
     
     def handle_steam_sync(e):
@@ -365,9 +377,16 @@ def main(page: ft.Page):
         on_click=handle_steam_sync,
     )
 
+    show_hidden_switch = ft.Switch(
+        label="Show Hidden",
+        value=False,
+        on_change=lambda e: reload_and_refresh()
+    )
+
     toolbar = ft.Row(
         spacing=12,
-        controls=[search_field, platform_dropdown, sort_dropdown, add_button, sync_button],
+        controls=[search_field, platform_dropdown, sort_dropdown, show_hidden_switch, add_button, sync_button],
+        
     )
 
     refresh_grid()
