@@ -82,6 +82,8 @@ def main(page: ft.Page):
     page.window.height = 800
     page.padding = 20
 
+    import os
+    os.chdir(os.path.dirname(os.path.abspath(__file__)))
     db = DatabaseManager("hobby_tracker.db")
     steam = SteamService()
     all_games: list[Game] = db.get_all_games()
