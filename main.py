@@ -187,7 +187,7 @@ def main(page: ft.Page):
             ],
             actions_alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
         )
-        page.show_dialog_dialog
+        page.show_dialog(dialog)
 
     def open_add_dialog(e):
         nonlocal all_games
@@ -355,7 +355,7 @@ def main(page: ft.Page):
         content="Add Game",
         icon=ft.Icons.ADD,
         height=45,
-        on_click=handle_steam_sync,
+        on_click=open_add_dialog,
     )
 
     sync_button = ft.Button(
