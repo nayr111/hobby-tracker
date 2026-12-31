@@ -115,7 +115,7 @@ def main(page: ft.Page):
             filtered.sort(key=lambda g: g.title.lower())
 
         games_grid.controls = [create_game_card(g) for g in filtered]
-        total_games_text.value = f"Showing {len(filtered)} of {len({all_games})} games"
+        total_games_text.value = f"Showing {len(filtered)} of {len(all_games)} games"
         page.update()
     
     def handle_steam_sync(e):
@@ -128,9 +128,9 @@ def main(page: ft.Page):
             count = steam.sync_to_database(db)
             all_games = db.get_all_games()
             refresh_grid()
-            page.open(ft.SnackBar(ft.Text(f"Synced {count} Steam games!")))
+            page.show_dialog(ft.SnackBar(ft.Text(f"Synced {count} Steam games!")))
         except Exception as err:
-            page.open(ft.SnackBar(ft.Text(f"Sync failed: {err}")))
+            page.show_dialog(ft.SnackBar(ft.Text(f"Sync failed: {err}")))
         finally:
             sync_button.disabled = False
             sync_button.content = "Sync Steam"
@@ -175,7 +175,7 @@ def main(page: ft.Page):
         content="Sync Steam",
         icon=ft.Icons.REFRESH,
         height=45,
-        sync_button=handle_steam_sync,
+        on_click=handle_steam_sync,
     )
 
     toolbar = ft.Row(
