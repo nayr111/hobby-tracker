@@ -127,6 +127,11 @@ class DatabaseManager:
             else:
                 cursor.execute("DELETE FROM games WHERE id = ?", (game.id,))
 
+    def unhide_game(self, game_id: int):
+        with self._connect() as conn:
+            cursor = conn.cursor()
+            cursor.execute("UPDATE games SET is_hidden = 0 WHERE id = ?", (game_id,))
+    
     def update_game(self, game: Game):
         with self._connect() as conn:
             cursor = conn.cursor()
