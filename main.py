@@ -3,7 +3,7 @@ from database import DatabaseManager
 from models import Game
 from steam_service import SteamService
 
-def create_game_card(game: Game) -> ft.Container:
+def create_game_card(game: Game, on_card_click) -> ft.Container:
     if game.cover_url:
         cover = ft.Image(
             src=game.cover_url,
@@ -66,6 +66,8 @@ def create_game_card(game: Game) -> ft.Container:
         bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST,
         border_radius=10,
         clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
+        ink=True,
+        on_click=lambda e: on_card_click(game),
         content=ft.Column(
             spacing=0,
             horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
@@ -95,17 +97,195 @@ def main(page: ft.Page):
         run_spacing=16,
     )
 
+    def open_edit_dialog(game: Game):
+        nonlocal all_games
+
+        hours_field = ft.TextField(label="Hours", value=str(game.minutes_played // 60), width=110)
+        mins_field = ft.TextField(label="Minutes", value=str(game.minutes_played % 60), width=110)
+
+        status_dropdown = ft.Dropdown(
+            label="Status",
+            value=game.status,
+            width=230,
+            options=[
+                ft.dropdown.Option("Backlog"),
+                ft.dropdown.Option("Playing"),
+                ft.dropdown.Option("Completed"),
+                ft.dropdown.Option("Dropped"),
+            ],
+        )
+
+        cover_field = ft.TextField(
+            label="Cover Image URL or Local Path",
+            value=game.cover_url or "",
+            hint_text="https://... or /path/to/image.jpg",
+        )
+
+        def add_quick_time(extra_mins: int):
+            current_hrs = int(hours_field.value or 0)
+            current_mins = int(mins_field.value or 0)
+            total = (current_hrs * 60) + current_mins + extra_mins
+            hours_field.value = str(total // 60)
+            mins_field.value = str(total % 60)
+            page.update()
+
+        def save_changes(e):
+            nonlocal all_games
+            try:
+                hrs = max(0, int(hours_field.value or 0))
+                mins = max(0, int(mins_field.value or 0))
+            except ValueError:
+                page.show_dialog(ft.SnackBar(ft.Text("Please enter valid numbers for hours and minutes.")))
+                return
+
+            game.minutes_played = (hrs * 60) + mins
+            game.status = status_dropdown.value or "Backlog"
+            game.cover_url = cover_field.value.strip() or None
+
+            db.update_game(game)
+            all_games = db.get_all_games()
+            page.pop_dialog()
+            refresh_grid()
+            page.show_dialog(ft.SnackBar(ft.Text(f"Updated {game.title}!")))
+
+        def delete_or_hide(e):
+            nonlocal all_games
+            db.remove_game(game)
+            all_games = db.get_all_games()
+            page.pop_dialog()
+            refresh_grid()
+            action_word = "Hidden" if game.source == "steam" else "Removed"
+            page.show_dialog(ft.SnackBar(ft.Text(f"{action_word} {game.title}.")))
+
+        dialog = ft.AlertDialog(
+            title=ft.Text(f"{game.title} ({game.platform})", weight=ft.FontWeight.BOLD),
+            content=ft.Column(
+                tight=True,
+                spacing=14,
+                width=400,
+                controls=[
+                    ft.Row(spacing=10, controls=[hours_field, mins_field]),
+                    ft.Row(
+                        spacing=8,
+                        controls=[
+                            ft.Button(content="+30 mins", on_click=lambda e: add_quick_time(30)),
+                            ft.Button(content="+1 hr", on_click=lambda e: add_quick_time(60)),
+                        ],
+                    ),
+                    status_dropdown,
+                    cover_field,
+                ],
+            ),
+            actions=[
+                ft.TextButton(
+                    content="Remove" if game.source == "manual" else "Hide Steam Game",
+                    style=ft.ButtonStyle(color=ft.Colors.RED_400),
+                    on_click=delete_or_hide,
+                ),
+                ft.TextButton(content="Cancel", on_click=lambda e: page.pop_dialog()),
+                ft.Button(content="Save", on_click=save_changes),
+            ],
+            actions_alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+        )
+        page.show_dialog_dialog
+
+    def open_add_dialog(e):
+        nonlocal all_games
+
+        title_field = ft.TextField(label="Game Title", hint_text="e.g., Mario Kart 8 Deluxe", autofocus=True)
+        platform_select = ft.Dropdown(
+            label="Platform",
+            value="Switch",
+            width=200,
+            options=[
+                ft.dropdown.Option("Switch"),
+                ft.dropdown.Option("3DS"),
+                ft.dropdown.Option("Mobile"),
+                ft.dropdown.Option("PC"),
+                ft.dropdown.Option("Steam"),
+            ],
+        )
+        status_select = ft.Dropdown(
+            label="Status",
+            value="Playing",
+            width=200,
+            options=[
+                ft.dropdown.Option("Backlog"),
+                ft.dropdown.Option("Playing"),
+                ft.dropdown.Option("Completed"),
+                ft.dropdown.Option("Dropped"),
+            ],
+        )
+        hours_field = ft.TextField(label="Hours", value="0", width=110)
+        mins_field = ft.TextField(label="Minutes", value="0", width=110)
+        cover_field = ft.TextField(
+            label="Cover Image URL or Path (Optional)",
+            hint_text="https://... or /Users/ryan/Pictures/cover.jpg",
+        )
+
+        def save_new_game(e):
+            nonlocal all_games
+            title = (title_field.value or "").strip()
+            if not title:
+                page.show_dialog(ft.SnackBar(ft.Text("Please enter a game title!")))
+                return
+
+            try:
+                hrs= max(0, int(hours_field.value or 0))
+                mins= max(0, int(hours_field.value or 0))
+            except ValueError:
+                page.show_dialog(ft.SnackBar(ft.Text("Hours and minutes must be whole numbers.")))
+                return
+
+            new_game = Game(
+                title=title,
+                platform=platform_select.value or "Switch",
+                minutes_played=(hrs * 60) + mins,
+                status=status_select.value or "Playing",
+                source="manual",
+                cover_url=(cover_field.value or "").strip() or None,
+            )
+
+            added = db.add_game(new_game)
+            if not added:
+                page.show_dialog(ft.SnackBar(ft.Text(f"'{title}' is already in your {new_game.platform} library!")))
+                return
+
+            all_games = db.get_all_games()
+            page.pop_dialog()
+            refresh_grid()
+            page.show_dialog(ft.SnackBar(ft.Text(f"Added {title}!")))
+
+        dialog = ft.AlertDialog(
+            title=ft.Text("Add Manual Game", weight=ft.FontWeight.BOLD),
+            content=ft.Column(
+                tight=True,
+                spacing=14,
+                width=420,
+                controls=[
+                    title_field,
+                    ft.Row(spacing=10, controls=[platform_select, status_select]),
+                    ft.Row(spacing=10, controls=[hours_field, mins_field]),
+                    cover_field,
+                ],
+            ),
+            actions=[
+                ft.TextButton(content="Cancel", on_click=lambda e: page.pop_dialog()),
+                ft.Button(content="Add Game", on_click=save_new_game),            
+            ],
+        )
+        page.show_dialog(dialog)
+
     def refresh_grid(e=None):
         query = (search_field.value or "").strip().lower()
         selected_platform = platform_dropdown.value
         selected_sort = sort_dropdown.value
 
-        filtered = []
-        for g in all_games:
-            matches_search = query in g.title.lower()
-            matches_platform = (selected_platform == "All") or (g.platform == selected_platform)
-            if matches_search and matches_platform:
-                filtered.append(g)
+        filtered = [
+            g for g in all_games
+            if (query in g.title.lower())
+            and (selected_platform == "All" or g.platform == selected_platform)
+        ]
 
         if selected_sort == "Most Played":
             filtered.sort(key=lambda g: g.minutes_played, reverse=True)
@@ -114,7 +294,7 @@ def main(page: ft.Page):
         elif selected_sort == "A - Z":
             filtered.sort(key=lambda g: g.title.lower())
 
-        games_grid.controls = [create_game_card(g) for g in filtered]
+        games_grid.controls = [create_game_card(g, open_edit_dialog) for g in filtered]
         total_games_text.value = f"Showing {len(filtered)} of {len(all_games)} games"
         page.update()
     
@@ -171,6 +351,13 @@ def main(page: ft.Page):
         on_select=refresh_grid,
     )
 
+    add_button = ft.Button(
+        content="Add Game",
+        icon=ft.Icons.ADD,
+        height=45,
+        on_click=handle_steam_sync,
+    )
+
     sync_button = ft.Button(
         content="Sync Steam",
         icon=ft.Icons.REFRESH,
@@ -180,7 +367,7 @@ def main(page: ft.Page):
 
     toolbar = ft.Row(
         spacing=12,
-        controls=[search_field, platform_dropdown, sort_dropdown, sync_button],
+        controls=[search_field, platform_dropdown, sort_dropdown, add_button, sync_button],
     )
 
     refresh_grid()
