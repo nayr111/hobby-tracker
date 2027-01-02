@@ -70,9 +70,15 @@ class DatabaseManager:
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(steam_app_id) DO UPDATE SET
                 title = excluded.title,
-                minutes_played = excluded.minutes_played,
-                cover_url = excluded.cover_url
-            """, (
+                minutes_played = MAX(games.minutes_played, excluded.minutes_played),
+                cover_url = CASE
+                    WHEN games.cover_url IS NULL
+                        OR games.cover_url = ''
+                        OR games.cover_url LIKE '%steamcdn-a.akamaihd.net%'
+                    THEN excluded.cover_url
+                    ELSE games.cover_url
+                END
+        """, (
             game.title,
             "Steam",
             game.minutes_played,
